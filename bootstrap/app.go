@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/db/postgres"
 	"go.laravel.com/inertia"
+	"go.laravel.com/middleware"
 	"go.laravel.com/web"
 
 	"app/commands"
@@ -30,6 +31,14 @@ func Options() laravel.Options {
 			Health:   "/up",
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+			// On Wodby, trust its ingress and the environment's hosts (bootstrap/wodby.go).
+			if proxies := wodbyProxies(); proxies != nil {
+				m.Proxies = proxies
+			}
+			if hosts := wodbyHosts(cfg); hosts != nil {
+				m.Replace(middleware.TrustHosts{Hosts: hosts})
+			}
+
 			m.Web.Append(auth.Session[models.User]{})
 
 			m.Web.Append(inertia.Middleware{
