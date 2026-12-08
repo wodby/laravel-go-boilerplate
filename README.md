@@ -1,34 +1,39 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Laravel Go boilerplate for Wodby
 
-## About Laravel
+A [Laravel Go](https://laravel.com/go/docs) application with an Inertia, React and TypeScript frontend, ready
+to deploy on Kubernetes with [Wodby](https://wodby.com). It is Laravel's own
+[`laravel/go`](https://github.com/laravel/go) application skeleton with the few additions Wodby needs.
 
-Laravel for Go is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+Deploy it with the [Laravel Go stack](https://wodby.com/stacks/laravel-go), which runs it on the
+[Laravel Go service](https://github.com/wodby/service-laravel-go) with PostgreSQL.
 
-- [Simple, fast routing engine](https://laravel.com/go/docs/routing).
-- Expressive [request validation](https://laravel.com/go/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/go/docs/session) and [cache](https://laravel.com/go/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/go/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/go/docs/migrations).
-- [Robust background job processing](https://laravel.com/go/docs/queues).
-- [Concurrent task management](https://laravel.com/go/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/go/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/go/docs/broadcasting).
-- Modern full-stack frontend integration with [Inertia](https://laravel.com/go/docs/inertia).
+## What Wodby adds to the skeleton
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Hosts and proxies** (`bootstrap/wodby.go`, called from `bootstrap/app.go`). Wodby's ingress terminates HTTPS in front of the application, and an
+  environment answers on several hosts: its routes, custom domains and its name inside the environment. When the
+  application runs on Wodby, it trusts the private networks the ingress connects from, so generated URLs start with
+  `https://`, and it accepts the hosts Wodby lists in `WODBY_HOSTS`. Elsewhere, Laravel's defaults apply.
+  `TRUSTED_PROXIES`, a comma-separated list of addresses or networks, replaces the trusted networks.
+- **`.wodby/pipeline.yml`**: Wodby CI checks the code with `go vet ./...` and builds the image with the service's
+  Dockerfile: `npm ci && npm run build`, then `go build`. The image holds the binary and `public/` and `storage/`.
+- **`.wodby/post-deployment.yml`**: after a deployment, checks that `/up` and the welcome page answer.
 
-## Learning Laravel
+The service sets the rest through environment variables: the application key, `APP_URL`, the database and Redis
+URLs, the listening address and port, and the session, cache and queue stores. Don't commit a `.env` file.
 
-Laravel for Go has extensive and thorough [documentation](https://laravel.com/go/docs), making it a breeze to get started with the framework. If you're new to Laravel for Go, start with the [installation guide](https://laravel.com/go/docs/installation).
+## Deployments
 
-## Code of Conduct
+- Migrations run before each new version rolls out (`migrate --force`), while the previous version keeps serving.
+  Keep them compatible with the previous version.
+- The stack's queue worker runs `queue:work` and its scheduler runs `schedule:work`.
+- Tests use PostgreSQL (`RefreshDatabase`), so Wodby CI doesn't run them. Run `go test ./...` where a database is
+  available.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Develop locally
 
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Follow Laravel's [installation guide](https://laravel.com/go/docs/installation): copy `.env.example` to `.env`,
+run `key:generate` and `migrate`, then `npm run dev` (air rebuilds the app on changes).
 
 ## License
 
-Laravel for Go is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+The Laravel Go skeleton is open-sourced software licensed under the [MIT license](LICENSE.md).
